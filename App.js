@@ -12,6 +12,7 @@ export default function App() {
   const [tab, setTab] = useState('Home');
   const [selectedFault, setSelectedFault] = useState(null);
   const [demoMode, setDemoMode] = useState(true);
+    const [scanned, setScanned] = useState(false);
 
   function changeTab(newTab) {
     setSelectedFault(null);
@@ -32,9 +33,15 @@ export default function App() {
     }
     if (tab === 'Problems') return <ProblemsScreen onSelect={setSelectedFault} />;
     if (tab === 'Settings') return <SettingsScreen demoMode={demoMode} setDemoMode={setDemoMode} />;
-    return <HomeScreen onViewProblems={() => changeTab('Problems')} />;
+    return (
+      <HomeScreen
+        scanned={scanned}
+        onScanned={() => setScanned(true)}
+        onViewProblems={() => changeTab('Problems')}
+        onSelectFault={setSelectedFault}
+      />
+    );
   }
-
   return (
     <View style={styles.app}>
       <StatusBar style="dark" />
@@ -43,6 +50,7 @@ export default function App() {
     </View>
   );
 }
+
 
 const styles = StyleSheet.create({
   app: {

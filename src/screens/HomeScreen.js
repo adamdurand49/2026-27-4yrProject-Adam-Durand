@@ -1,91 +1,95 @@
-import { useEffect, useState } from 'react';
-import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { useState } from 'react';
+import { View, Text, Pressable, ScrollView, ActivityIndicator, StyleSheet } from 'react-native';
 import { colors } from '../theme';
-import { vehicle, faultCodes, getLiveData } from '../data/demoData';
+import { vehicle, faultCodes } from '../data/demoData';
 
-export default function HomeScreen({ onViewProblems }) {
-  const [live, setLive] = useState(getLiveData());
-  const [lastScan, setLastScan] = useState(new Date());
+export default function HomeScreen({ scanned, onScanned, onViewProblems, onSelectFault }) {
+  const [scanning, setScanning] = useState(false);
 
-  // Refresh the live data every second, like a real adapter would.
-  useEffect(() => {
-    const timer = setInterval(() => setLive(getLiveData()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  // Pretend scan: wait 3 seconds, then show the demo fault codes.
+  // Later, this will send real commands to the OBD-II adapter.
+  function startScan() {
+    setScanning(true);
+    setTimeout(() => {
+      setScanning(false);
+      onScanned();
+    }, 3000);
+  }
 
-  const urgentCount = faultCodes.filter((f) => f.severity === 'Check soon').length;
-  const otherCount = faultCodes.length - urgentCount;
+  const urgent = faultCodes.find((f) => f.severity === 'Check soon');
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.carName}>{vehicle.name}</Text>
-          <Text style={styles.connected}>● Connected</Text>
+      <View>
+        <Text style={styles.label}>Your car</Text>
+        <Text style={styles.carName}>{vehicle.name}</Text>
+        <Text style={styles.connected}>● Connected</Text>
+      </View>
+
+      {!scanned && !scanning && (
+        <View style={styles.center}>
+          <Text style={styles.title}>Check your car</Text>
+          <Text style={styles.text}>We'll ask your car's computer if it has spotted any problems.</Text>
+          <Pressable style={styles.scanButton} onPress={startScan} accessibilityRole="button">
+            <Text style={styles.scanButtonText}>Scan</Text>
+          </Pressable>
         </View>
-        <Text style={styles.demoBadge}>DEMO</Text>
-      </View>
+      )}
 
-      <View style={styles.statusCard}>
-        <Text style={styles.warning}>⚠ Check engine light is on</Text>
-        <Text style={styles.statusTitle}>{faultCodes.length} problems found</Text>
-        <Text style={styles.statusText}>
-          {urgentCount} needs checking soon. {otherCount} aren't urgent.
-        </Text>
-        <Pressable style={styles.primaryButton} onPress={onViewProblems}>
-          <Text style={styles.primaryButtonText}>See what's wrong</Text>
-        </Pressable>
-        <Pressable onPress={() => setLastScan(new Date())}>
-          <Text style={styles.scanAgain}>
-            Last checked {lastScan.toLocaleTimeString()} · <Text style={styles.link}>Check again</Text>
-          </Text>
-        </Pressable>
-      </View>
+      {scanning && (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.accent} />
+          <Text style={styles.title}>Scanning…</Text>
+          <Text style={styles.text}>Reading fault codes from your car.</Text>
+        </View>
+      )}
 
-      <Text style={styles.sectionTitle}>Right now</Text>
-      <View style={styles.grid}>
-        <LiveTile label="Engine speed" value={live.rpm} unit="rpm" />
-        <LiveTile label="Engine temp" value={live.coolant} unit="°C" />
-        <LiveTile label="Battery" value={live.battery} unit="V" />
-        <LiveTile label="Speed" value={live.speed} unit="km/h" />
-      </View>
+      {scanned && !scanning && (
+        <>
+          <View style={styles.statusCard}>
+            <Text style={styles.statusTitle}>Your car needs attention</Text>
+            <Text style={styles.statusText}>We found {faultCodes.length} problems.</Text>
+          </View>
+
+          <Text style={styles.sectionTitle}>Start with this one</Text>
+          <Pressable style={styles.faultCard} onPress={() => onSelectFault(urgent)}>
+            <Text style={styles.faultTitle}>{urgent.title} ({urgent.code})</Text>
+            <Text style={styles.faultText}>{urgent.summary}</Text>
+            <Text style={styles.link}>What should I do? ›</Text>
+          </Pressable>
+
+          <Pressable onPress={onViewProblems}>
+            <Text style={styles.link}>See all {faultCodes.length} problems</Text>
+          </Pressable>
+          <Pressable onPress={startScan}>
+            <Text style={styles.scanAgain}>Scan again</Text>
+          </Pressable>
+        </>
+      )}
     </ScrollView>
-  );
-}
-
-function LiveTile({ label, value, unit }) {
-  return (
-    <View style={styles.tile}>
-      <Text style={styles.tileLabel}>{label}</Text>
-      <Text style={styles.tileValue}>
-        {value} <Text style={styles.tileUnit}>{unit}</Text>
-      </Text>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 20 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { fontSize: 14, color: colors.muted },
   carName: { fontSize: 20, fontWeight: '700', color: colors.text },
   connected: { fontSize: 13, color: colors.good, marginTop: 2 },
-  demoBadge: {
-    fontSize: 11, fontWeight: '700', color: colors.muted,
-    borderWidth: 1, borderColor: colors.muted, borderStyle: 'dashed', borderRadius: 6,
-    paddingHorizontal: 8, paddingVertical: 3,
+  center: { alignItems: 'center', gap: 16, paddingTop: 30 },
+  title: { fontSize: 26, fontWeight: '700', color: colors.text },
+  text: { fontSize: 16, color: colors.muted, textAlign: 'center' },
+  scanButton: {
+    width: 180, height: 180, borderRadius: 90, backgroundColor: colors.accent,
+    alignItems: 'center', justifyContent: 'center', marginTop: 10,
   },
-  statusCard: { backgroundColor: colors.dark, borderRadius: 18, padding: 20, gap: 12 },
-  warning: { color: colors.amber, fontWeight: '600', fontSize: 13 },
-  statusTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '700' },
-  statusText: { color: '#D4D4D8', fontSize: 15 },
-  primaryButton: { backgroundColor: '#FFFFFF', borderRadius: 12, paddingVertical: 15, alignItems: 'center' },
-  primaryButtonText: { color: colors.text, fontSize: 17, fontWeight: '600' },
-  scanAgain: { color: '#D4D4D8', fontSize: 13, textAlign: 'center' },
-  link: { color: '#FFFFFF', fontWeight: '600' },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, width: '48%' },
-  tileLabel: { fontSize: 13, color: colors.muted },
-  tileValue: { fontSize: 24, fontWeight: '700', color: colors.text, marginTop: 4 },
-  tileUnit: { fontSize: 14, fontWeight: '500', color: colors.muted },
+  scanButtonText: { color: '#FFFFFF', fontSize: 26, fontWeight: '700' },
+  statusCard: { backgroundColor: colors.moderateBg, borderRadius: 18, padding: 20, gap: 6 },
+  statusTitle: { fontSize: 24, fontWeight: '700', color: colors.text },
+  statusText: { fontSize: 16, color: colors.muted },
+  sectionTitle: { fontSize: 15, fontWeight: '600', color: colors.muted },
+  faultCard: { borderWidth: 1, borderColor: colors.border, borderRadius: 14, padding: 16, gap: 6 },
+  faultTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  faultText: { fontSize: 15, color: colors.muted },
+  link: { fontSize: 16, fontWeight: '600', color: colors.accent },
+  scanAgain: { fontSize: 14, color: colors.muted, textAlign: 'center' },
 });
