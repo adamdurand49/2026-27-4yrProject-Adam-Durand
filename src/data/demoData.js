@@ -17,7 +17,9 @@ export const faultCodes = [
     meaning:
       'One or more cylinders are not firing properly. The engine may feel rough or shake, especially when accelerating.',
     canDrive: 'Short trips only. Get it checked soon, as a misfire can damage the catalytic converter.',
-    causes: ['Worn spark plugs', 'Faulty ignition coil', 'Vacuum leak', 'Fuel injector problem'],
+    causes: ['Worn spark plugs', 'Faulty ignition coil', 'Vacuum leak', 'Fuel injector problem', ],
+    warning: 'If the engine light is flashing, pull over safely and call for help.',
+    diyTip: 'Start by checking the spark plugs. Needs basic tools.',
   },
   {
     code: 'P0420',
